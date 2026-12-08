@@ -6,7 +6,8 @@ const {
   updateRestaurant,
   deleteRestaurant,
   getRestaurantRevenue,
-  getTopCustomers
+  getTopCustomers,
+  getTopRestaurants
 } = require("../controllers/restaurant.controller");
 const { getMenu, createMenuItem, updateMenuItem, deleteMenuItem } = require("../controllers/menu.controller");
 const { getRestaurantOrders } = require("../controllers/order.controller");
@@ -14,6 +15,9 @@ const { getRestaurantReviews } = require("../controllers/review.controller");
 const { authUser, authorize } = require("../middlewares/auth.middleware");
 
 const router = express.Router();
+
+// Top 5 Restaurant
+router.get("/top-restaurants",authUser,authorize("owner"),getTopRestaurants);
 
 // Restaurants
 router.get("/", getRestaurants);
@@ -38,6 +42,8 @@ router.get("/:id/reviews", getRestaurantReviews);
 router.get("/:id/revenue",authUser, authorize("owner"),getRestaurantRevenue);
 
 // Restaurants top customers
-router.get("/:id/top-customers",authUser,authorize("owner"),getTopCustomers)
+router.get("/:id/top-customers",authUser,authorize("owner"),getTopCustomers);
+
+
 
 module.exports = router;

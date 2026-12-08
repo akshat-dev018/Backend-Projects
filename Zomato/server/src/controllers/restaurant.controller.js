@@ -185,7 +185,7 @@ async function getTopCustomers(req,res) {
   const {id} = req.params;
 
   const response = await Order.aggregate(
-    [
+[
   {
     '$match': {
       'restaurant': new mongoose.Types.ObjectId(id), 
@@ -209,6 +209,8 @@ async function getTopCustomers(req,res) {
       'totalRevenue': -1
     }
   }, {
+    '$limit': 7
+  }, {
     '$lookup': {
       'from': 'users', 
       'localField': '_id', 
@@ -229,8 +231,6 @@ async function getTopCustomers(req,res) {
       'path': '$user', 
       'preserveNullAndEmptyArrays': true
     }
-  }, {
-    '$limit': 7
   }
 ]
   )
@@ -242,6 +242,68 @@ async function getTopCustomers(req,res) {
   
 }
 
+// GET /top-restaurants
+async function getTopRestaurants(req,res){
+
+  const response = await Order.aggregate(
+    [
+  {
+    '$match': {
+      'createdAt': {
+        '$gte': new Date("2026-09-06T00:00:00.000Z")
+      }, 
+      'status': 'delivered'
+    }
+  }, {
+    '$project': {
+      '_id': 0, 
+      'restaurant': 1, 
+      'status': 1, 
+      'totalAmount': 1
+    }
+  }, {
+    '$group': {
+      '_id': '$restaurant', 
+      'revenue': {
+        '$sum': '$totalAmount'
+      }
+    }
+  }, {
+    '$sort': {
+      'revenue': -1
+    }
+  }, {
+    '$limit': 5
+  }, {
+    '$lookup': {
+      'from': 'restaurants', 
+      'localField': '_id', 
+      'foreignField': '_id', 
+      'as': 'restaurant', 
+      'pipeline': [
+        {
+          '$project': {
+            'name': 1, 
+            '_id': 0
+          }
+        }
+      ]
+    }
+  }, {
+    '$unwind': {
+      'path': '$restaurant'
+    }
+  }
+]
+  )
+
+  return res.status(200).json({
+  message: "Top restaurants retrieved successfully",
+  topRestaurants: response
+});
+
+}
+
 module.exports = {
   getRestaurants,
   getRestaurantById,
@@ -249,5 +311,6 @@ module.exports = {
   updateRestaurant,
   deleteRestaurant,
   getRestaurantRevenue,
-  getTopCustomers
+  getTopCustomers,
+  getTopRestaurants
 };
