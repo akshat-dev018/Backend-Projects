@@ -14,6 +14,8 @@
 //   models to make them fast. That is part of the task.
 // ============================================================================
 
+const Order = require("../models/order.model");
+
 function notImplemented(req, res) {
   res.status(501).json({ message: "Not implemented yet" });
 }
@@ -242,6 +244,91 @@ async function getNearbyRestaurants(req, res) {
   notImplemented(req, res);
 }
 
+
+
+async function getTopSellingItems (req, res) {
+
+    console.log("1. Controller reached");
+    console.log("Order model:", Order.modelName);
+console.log("Collection:", Order.collection.name);
+console.log("Connection state:", Order.db.readyState);
+    try {
+        const result = await Order.aggregate([
+            {
+                $match: {
+                    status: "delivered"
+                }
+            },
+            {
+                $unwind: "$items"
+            },
+            {
+                $group: {
+                    _id: "$items.menuItem",
+                    totalQuantitySold: {
+                        $sum: "$items.quantity"
+                    },
+                    totalRevenue: {
+                        $sum: {
+                            $multiply: [
+                                "$items.quantity",
+                                "$items.price"
+                            ]
+                        }
+                    }
+                }
+            },
+            {
+                $sort: {
+                    totalQuantitySold: -1
+                }
+            },
+            {
+                $limit: 5
+            },
+            {
+                $lookup: {
+                    from: "menuitems",
+                    localField: "_id",
+                    foreignField: "_id",
+                    as: "menuItemsDetail"
+                }
+            },
+            {
+                $unwind: "$menuItemsDetail"
+            },
+            {
+                $project: {
+                    _id: 0,
+                    menuItemId: "$_id",
+                    itemName: "$menuItemsDetail.name",
+                    category: "$menuItemsDetail.category",
+                    totalQuantitySold: 1,
+                    totalRevenue: 1
+                }
+            }
+        ]);
+
+         console.log("2. Aggregation completed");
+        console.log(result);
+
+        return res.status(200).json({
+            success: true,
+            data: result
+        });
+
+    } 
+    catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
+
+
 module.exports = {
   getRevenue,
   getTopDishes,
@@ -253,4 +340,5 @@ module.exports = {
   getMonthlyTrend,
   searchRestaurants,
   getNearbyRestaurants,
+  getTopSellingItems
 };

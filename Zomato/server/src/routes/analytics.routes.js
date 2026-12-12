@@ -10,6 +10,7 @@ const {
   getMonthlyTrend,
   searchRestaurants,
   getNearbyRestaurants,
+  getTopSellingItems,
 } = require("../controllers/analytics.controller");
 const { authUser, authorize } = require("../middlewares/auth.middleware");
 
@@ -33,5 +34,8 @@ router.get("/analytics/platform/monthly-trend", authUser, getMonthlyTrend);
 // Public restaurant discovery
 router.get("/restaurants/search", searchRestaurants);
 router.get("/restaurants/nearby", getNearbyRestaurants);
+
+// top-selling-items
+router.get("/analytics/top-selling-items",getTopSellingItems)
 
 module.exports = router;
