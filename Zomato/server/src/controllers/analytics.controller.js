@@ -15,6 +15,7 @@
 // ============================================================================
 
 const Order = require("../models/order.model");
+const Review = require("../models/review.model")
 
 function notImplemented(req, res) {
   res.status(501).json({ message: "Not implemented yet" });
@@ -327,7 +328,67 @@ console.log("Connection state:", Order.db.readyState);
 };
 
 
+async function restaurantRatings(req,res) {
+    
+    const result = await Review.aggregate([
+  {
+    '$lookup': {
+      'from': 'restaurants', 
+      'localField': 'restaurant', 
+      'foreignField': '_id', 
+      'as': 'restaurantDetails'
+    }
+  }, {
+    '$unwind': {
+      'path': '$restaurantDetails'
+    }
+  }, {
+    '$group': {
+      '_id': '$restaurantDetails._id', 
+      'averageRating': {
+        '$avg': '$rating'
+      }, 
+      'restaurantName': {
+        '$first': '$restaurantDetails.name'
+      }, 
+      'city': {
+        '$first': '$restaurantDetails.city'
+      }, 
+      'totalReviews': {
+        '$sum': 1
+      }, 
+      'highestRating': {
+        '$max': '$rating'
+      }, 
+      'lowestRating': {
+        '$min': '$rating'
+      }
+    }
+  }, {
+    '$project': {
+      '_id': 0, 
+      'restaurantName': 1, 
+      'city': 1, 
+      'averageRating': 1, 
+      'totalReviews': 1, 
+      'highestRating': 1, 
+      'lowestRating': 1
+    }
+  }, {
+    '$sort': {
+      'averageRating': -1
+    }
+  },{
+    '$limit': 6
+  }
+])
 
+        return res.status(200).json({
+            success: true,
+            data: result
+        });
+
+}
 
 module.exports = {
   getRevenue,
@@ -340,5 +401,6 @@ module.exports = {
   getMonthlyTrend,
   searchRestaurants,
   getNearbyRestaurants,
-  getTopSellingItems
+  getTopSellingItems,
+  restaurantRatings
 };

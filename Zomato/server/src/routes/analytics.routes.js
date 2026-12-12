@@ -11,6 +11,7 @@ const {
   searchRestaurants,
   getNearbyRestaurants,
   getTopSellingItems,
+  restaurantRatings
 } = require("../controllers/analytics.controller");
 const { authUser, authorize } = require("../middlewares/auth.middleware");
 
@@ -38,4 +39,6 @@ router.get("/restaurants/nearby", getNearbyRestaurants);
 // top-selling-items
 router.get("/analytics/top-selling-items",getTopSellingItems)
 
+// restaurantRatings
+router.get("/analytics/restaurantRatings",restaurantRatings)
 module.exports = router;
